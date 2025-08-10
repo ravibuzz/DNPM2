@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo: Crescimento e DNPM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .rationale-card {
+            transition: all 0.3s ease-in-out;
+        }
+        .option-btn {
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 flex items-center justify-center min-h-screen p-4">
+
+    <div id="quiz-container" class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl p-6 md:p-10 transition-all duration-500">
+        
+        <!-- Header -->
+        <div id="quiz-header" class="text-center border-b border-slate-200 pb-4 mb-6">
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-700">Quiz: Crescimento Somático e DNPM</h1>
+            <p class="text-slate-500 mt-1">Teste seus conhecimentos em Pediatria</p>
+        </div>
+
+        <!-- Question Area -->
+        <div id="question-area">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="question-number" class="text-lg font-semibold text-blue-600"></h2>
+                <div id="score" class="text-lg font-semibold text-slate-600"></div>
+            </div>
+            <p id="question-text" class="text-lg md:text-xl text-slate-800 mb-6 min-h-[100px]"></p>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Options will be injected here -->
+            </div>
+        </div>
+
+        <!-- Rationale Area -->
+        <div id="rationale-area" class="mt-8 hidden">
+             <h3 class="text-xl font-bold text-slate-700 mb-4 border-t border-slate-200 pt-4">Justificativas</h3>
+             <div id="rationales-container" class="space-y-3">
+                <!-- Rationales will be injected here -->
+             </div>
+        </div>
+
+        <!-- Controls -->
+        <div id="controls" class="mt-8 text-center">
+            <button id="next-btn" class="hidden bg-blue-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-blue-700 transition-all duration-300 shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">Próxima Questão</button>
+        </div>
+
+        <!-- Final Results -->
+        <div id="results-area" class="hidden text-center">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Quiz Finalizado!</h2>
+            <p class="text-xl text-slate-600 mb-2">Sua pontuação final foi:</p>
+            <p id="final-score" class="text-5xl font-bold text-blue-600 my-6"></p>
+            <p id="final-message" class="text-lg text-slate-500 mb-8"></p>
+            <button id="restart-btn" class="bg-slate-700 text-white font-bold py-3 px-8 rounded-lg hover:bg-slate-800 transition-all duration-300 shadow-md focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-opacity-50">Refazer o Quiz</button>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = [
+            // Set 1: Complex Clinical Questions
+            {
+                question: "Um lactente de 8 meses, nascido a termo e com peso adequado para a idade gestacional, é trazido para consulta de puericultura. Sua curva de peso, que vinha seguindo o percentil 50, cruzou para o percentil 15 nos últimos dois meses. A mãe relata que a introdução alimentar foi iniciada aos 6 meses, mas a criança aceita pouco a comida, preferindo o seio materno. Qual é a interpretação mais provável e a conduta inicial mais adequada?",
+                options: [
+                    { text: "A queda no ganho de peso é uma variação da normalidade, comum após a introdução alimentar. Manter a observação e reavaliar em 3 meses.", isCorrect: false, rationale: "Incorreto. Uma mudança de dois canais de percentil na curva de crescimento é um sinal de alerta e não deve ser considerada uma variação normal. A conduta expectante pode atrasar o diagnóstico e a intervenção necessários." },
+                    { text: "Trata-se de um quadro de desnutrição aguda. A conduta é solicitar exames como hemograma completo, perfil lipídico e glicemia de jejum para investigar comorbidades.", isCorrect: false, rationale: "Incorreto. Embora haja uma queda ponderal, a história clínica aponta fortemente para uma causa alimentar. A solicitação de exames laboratoriais como primeira linha, sem outros sinais clínicos, não é custo-efetiva e pode gerar ansiedade desnecessária." },
+                    { text: "A principal hipótese é uma técnica de introdução alimentar inadequada, resultando em baixa ingestão calórica. A conduta é a orientação detalhada sobre a alimentação complementar e o estímulo à aceitação de novos alimentos.", isCorrect: true, rationale: "Correto. A história é clássica de uma dificuldade na transição da amamentação exclusiva para a alimentação complementar. A baixa aceitação alimentar leva a um aporte calórico insuficiente, explicando a desaceleração do ganho de peso. A intervenção primária é a orientação nutricional." },
+                    { text: "A criança provavelmente tem uma doença de má absorção, como doença celíaca. A conduta imediata é encaminhar para um gastroenterologista pediátrico.", isCorrect: false, rationale: "Incorreto. Embora a má absorção seja um diagnóstico diferencial, não há outros sinais sugestivos na história (como diarreia crônica, vômitos, distensão abdominal). A hipótese de baixa ingestão calórica é muito mais provável e deve ser abordada primeiro." }
+                ]
+            },
+            {
+                question: "Uma menina de 4 anos de idade apresenta um escore-Z de altura/idade de -2,5 DP e um escore-Z de peso/idade de -2,8 DP. Seus pais são saudáveis e de estatura mediana. A velocidade de crescimento no último ano foi de 4 cm. Qual das seguintes condições é o diagnóstico diferencial mais importante a ser investigado ativamente, considerando o quadro apresentado?",
+                options: [
+                    { text: "Baixa estatura familiar.", isCorrect: false, rationale: "Incorreto. Na baixa estatura familiar, a velocidade de crescimento (VC) geralmente é normal (5-7 cm/ano na idade pré-escolar). Uma VC de 4 cm/ano é patológica e fala contra essa hipótese." },
+                    { text: "Atraso constitucional do crescimento e da puberdade.", isCorrect: false, rationale: "Incorreto. Embora curse com queda da VC, o atraso constitucional geralmente se manifesta mais tarde e a queda não costuma ser tão acentuada nesta faixa etária. Uma VC de 4 cm/ano exige investigação de causa patológica." },
+                    { text: "Hipotireoidismo congênito não diagnosticado ou adquirido.", isCorrect: true, rationale: "Correto. O hipotireoidismo é uma causa clássica de desaceleração do crescimento pondero-estatural. A baixa velocidade de crescimento (4 cm/ano) é o principal sinal de alerta no quadro, tornando uma endocrinopatia como o hipotireoidismo uma hipótese prioritária a ser investigada." },
+                    { text: "Desnutrição primária por ingestão inadequada.", isCorrect: false, rationale: "Incorreto. Na desnutrição primária, o peso é tipicamente mais afetado que a altura. O comprometimento significativo da altura e, principalmente, da velocidade de crescimento, sugere uma causa patológica subjacente, como uma doença crônica ou endocrinopatia." }
+                ]
+            },
+            {
+                question: "Um adolescente de 14 anos, com obesidade (escore-Z de IMC/idade > +3), apresenta acanthosis nigricans em pescoço e axilas durante a consulta. Qual é a conduta mais apropriada em relação aos exames complementares, segundo as diretrizes de abordagem da obesidade infantil?",
+                options: [
+                    { text: "Não solicitar nenhum exame, pois 95% dos casos de obesidade são de origem exógena e a conduta é apenas orientação de estilo de vida.", isCorrect: false, rationale: "Incorreto. A presença de acanthosis nigricans é um marcador clínico de resistência insulínica, uma comorbidade importante da obesidade. Sua presença é uma indicação clara para investigação laboratorial." },
+                    { text: "Solicitar perfil lipídico, glicemia de jejum e transaminases (TGO/TGP) para rastrear comorbidades associadas à obesidade e resistência insulínica.", isCorrect: true, rationale: "Correto. A acanthosis nigricans indica alto risco para comorbidades como dislipidemia, diabetes tipo 2 e doença hepática gordurosa não alcoólica (esteatose). Portanto, a solicitação desses exames é fundamental para uma avaliação completa e manejo adequado." },
+                    { text: "Solicitar dosagem de hormônio do crescimento (GH) e cortisol, pois a obesidade grave pode estar associada a endocrinopatias.", isCorrect: false, rationale: "Incorreto. A investigação de causas endócrinas raras de obesidade só é indicada se houver sinais clínicos específicos (ex: baixa estatura associada à obesidade, fácies sindrômica), o que não é o caso aqui. A acanthosis aponta para consequências da obesidade, não sua causa." },
+                    { text: "Realizar um raio-X de mãos e punhos para avaliação da idade óssea como exame de rotina na abordagem da obesidade.", isCorrect: false, rationale: "Incorreto. A idade óssea não é um exame de rotina na abordagem da obesidade. É útil em casos de distúrbios do crescimento (baixa ou alta estatura), mas não para o manejo padrão da obesidade exógena." }
+                ]
+            },
+            {
+                question: "Na avaliação do crescimento, a Velocidade de Crescimento (VC) é um parâmetro mais sensível que uma medida isolada. Considerando os valores de referência, qual das seguintes situações representa o sinal de alerta mais significativo para uma investigação patológica?",
+                options: [
+                    { text: "Um menino de 10 anos que cresceu 5,5 cm no último ano.", isCorrect: false, rationale: "Incorreto. Uma VC de 5,5 cm/ano está dentro da faixa de normalidade para a idade pré-púbere (5-7 cm/ano). Não é um sinal de alerta." },
+                    { text: "Uma menina de 13 anos, em puberdade, que cresceu 8 cm no último ano.", isCorrect: false, rationale: "Incorreto. A VC esperada no estirão puberal feminino é de cerca de 9 cm/ano. Um crescimento de 8 cm está próximo do esperado e não é o sinal de alerta mais forte." },
+                    { text: "Um lactente no seu segundo semestre de vida que cresceu 8 cm em 6 meses.", isCorrect: false, rationale: "Incorreto. O esperado para o segundo semestre é de 10 cm. Um crescimento de 8 cm representa uma leve desaceleração, mas não é tão alarmante quanto uma VC muito baixa em outras faixas etárias." },
+                    { text: "Uma criança de 4 anos que cresceu 3 cm no último ano.", isCorrect: true, rationale: "Correto. A VC esperada para uma criança de 4 anos é de 5-7 cm/ano. Um crescimento de apenas 3 cm está muito abaixo do esperado e representa um sinal de alerta crítico, exigindo investigação para causas patológicas." }
+                ]
+            },
+            {
+                question: "A avaliação antropométrica correta é fundamental para o monitoramento do crescimento. Qual das seguintes descrições representa um erro técnico que pode levar a uma interpretação equivocada da curva de crescimento?",
+                options: [
+                    { text: "Medir o perímetro cefálico de um lactente de 10 meses passando a fita sobre a região supraorbitária e a proeminência occipital.", isCorrect: false, rationale: "Incorreto. Esta é a descrição da técnica correta para aferir o perímetro cefálico, garantindo a medida da maior circunferência possível." },
+                    { text: "Medir a altura de uma criança de 3 anos em pé, com os calcanhares, nádegas, dorso e cabeça encostados no antropômetro.", isCorrect: false, rationale: "Incorreto. Esta é a descrição da técnica correta para aferir a altura (estatura) em crianças maiores de 2 anos." },
+                    { text: "Aferir o comprimento de um bebê de 18 meses em decúbito dorsal, com a cabeça firmemente posicionada e os pés tocando a parte móvel do antropômetro.", isCorrect: false, rationale: "Incorreto. Esta é a descrição da técnica correta para aferir o comprimento em crianças menores de 2 anos." },
+                    { text: "Medir o comprimento de uma criança de 2 anos e 1 mês em decúbito dorsal e plotar o valor em uma curva de crescimento de altura para idade.", isCorrect: true, rationale: "Correto. A partir dos 2 anos (24 meses), a medida deve ser da altura (em pé). O comprimento (deitado) é sistematicamente maior que a altura. Usar a medida do comprimento e plotá-la na curva de altura resultará em um valor falsamente elevado, podendo mascarar um problema de crescimento." }
+                ]
+            },
+            {
+                question: "Um lactente de 10 meses é avaliado e a mãe se queixa que ele 'ainda não anda'. Durante o exame, você observa que ele se senta sem apoio, engatinha com agilidade, pega pequenos objetos fazendo uma pinça com o polegar e o indicador, e estranha a sua presença. Qual é a sua avaliação sobre o DNPM desta criança?",
+                options: [
+                    { text: "A criança apresenta um atraso motor grosseiro, pois a ausência de marcha aos 10 meses é um sinal de alerta.", isCorrect: false, rationale: "Incorreto. A marcha independente é esperada entre 12-15 meses. O sinal de alerta é não andar aos 18 meses. A ausência de marcha aos 10 meses é perfeitamente normal." },
+                    { text: "O desenvolvimento é adequado para a idade, pois a criança exibe os marcos esperados para a faixa etária nos domínios motor, fino-adaptativo e social.", isCorrect: true, rationale: "Correto. Sentar sem apoio, engatinhar, fazer a pinça fina e estranhar pessoas são todos marcos do desenvolvimento esperados e característicos da faixa etária de 9-10 meses, indicando um DNPM normal." },
+                    { text: "Há um atraso na área da linguagem, pois a criança deveria estar falando pelo menos uma palavra com significado.", isCorrect: false, rationale: "Incorreto. A primeira palavra com significado é um marco esperado por volta dos 12 meses. Aos 10 meses, o esperado é o balbucio de polissílabos." },
+                    { text: "A criança apresenta um desenvolvimento dissociado, com habilidade motora fina avançada (pinça) mas motora grosseira atrasada (não anda).", isCorrect: false, rationale: "Incorreto. Não há dissociação. Todas as habilidades apresentadas (sentar, engatinhar, pinça) são harmoniosas e compatíveis com a faixa etária de 9-10 meses. A marcha ainda não é um marco esperado." }
+                ]
+            },
+            {
+                question: "Qual dos seguintes achados em uma consulta de puericultura deve ser considerado o sinal de alerta (red flag) mais preocupante, exigindo investigação imediata e intervenção precoce?",
+                options: [
+                    { text: "Uma criança de 20 meses que ainda não forma frases com duas palavras.", isCorrect: false, rationale: "Incorreto. A formação de frases curtas é esperada aos 24 meses. Aos 20 meses, é um ponto de atenção, mas a ausência do sorriso social em idade mais precoce é mais alarmante." },
+                    { text: "Um lactente de 4 meses que não apresenta sorriso social.", isCorrect: true, rationale: "Correto. O sorriso social é um marco fundamental da interação, esperado por volta dos 3 meses. Sua ausência aos 4 meses é um forte sinal de alerta para transtornos globais do desenvolvimento, como o Transtorno do Espectro Autista, e exige investigação imediata." },
+                    { text: "Uma criança de 16 meses que sobe escadas engatinhando em vez de andar.", isCorrect: false, rationale: "Incorreto. Subir escadas engatinhando é uma habilidade motora perfeitamente normal e esperada para a idade de 16-18 meses." },
+                    { text: "Um lactente de 7 meses que rola, mas ainda não senta firmemente sem apoio.", isCorrect: false, rationale: "Incorreto. Sentar sem apoio é um marco que se firma por volta dos 9 meses. Aos 7 meses, não ter essa habilidade firmada ainda está dentro da variação da normalidade." }
+                ]
+            },
+            {
+                question: "Uma criança de 2 anos e 6 meses (30 meses) é levada à consulta. Os pais relatam que ela falava algumas palavras, como 'mamã' e 'papá', por volta de 1 ano, mas parou de falar e agora apenas emite sons guturais e não aponta para objetos de interesse. Qual é o conceito mais importante a ser aplicado na avaliação deste caso?",
+                options: [
+                    { text: "A criança está dentro da variação da normalidade, pois o desenvolvimento da linguagem tem picos e platôs.", isCorrect: false, rationale: "Incorreto. Platôs no desenvolvimento podem ocorrer, mas a perda de habilidades já adquiridas (regressão) nunca é normal e sempre deve ser investigada." },
+                    { text: "É provável um atraso constitucional da linguagem, similar ao atraso constitucional do crescimento.", isCorrect: false, rationale: "Incorreto. O atraso constitucional refere-se a um ritmo de desenvolvimento mais lento, mas sempre progressivo. Não explica a perda de habilidades." },
+                    { text: "A regressão de habilidades adquiridas é um sinal de alerta vermelho ('red flag') que exige investigação neurológica e do desenvolvimento imediata.", isCorrect: true, rationale: "Correto. A regressão de qualquer habilidade (linguagem, social, motora) é o sinal de alerta mais grave no DNPM. É sempre patológico até que se prove o contrário e pode indicar condições neurológicas degenerativas ou transtornos do espectro autista." },
+                    { text: "Deve-se primeiro realizar um teste auditivo, pois a causa mais comum de atraso na fala é a deficiência auditiva.", isCorrect: false, rationale: "Incorreto. Embora a avaliação auditiva seja importante, a história de regressão (perda de palavras que já existiam) torna uma causa neurológica central muito mais provável do que uma deficiência auditiva periférica como causa primária." }
+                ]
+            },
+            {
+                question: "Durante a avaliação do tônus muscular de um recém-nascido prematuro de 34 semanas de idade gestacional corrigida para 40 semanas, qual achado seria considerado fisiológico e esperado?",
+                options: [
+                    { text: "Hipotonia axial e apendicular generalizada, com o bebê assumindo a postura de 'livro aberto'.", isCorrect: false, rationale: "Incorreto. A hipotonia generalizada (bebê 'flexível' demais) é um sinal de alerta para problemas neurológicos e não é o padrão esperado para um recém-nascido a termo." },
+                    { text: "Hipertonia fisiológica com predomínio do padrão flexor nos membros.", isCorrect: true, rationale: "Correto. Ao atingir a idade de termo (40 semanas), espera-se que o recém-nascido apresente uma hipertonia fisiológica, com uma postura predominantemente em flexão dos braços e pernas. Isso indica maturação do sistema nervoso central." },
+                    { text: "Tônus muscular flutuante, alternando entre hipertonia e hipotonia durante o exame.", isCorrect: false, rationale: "Incorreto. A flutuação do tônus é um achado anormal e pode sugerir disfunção neurológica, como uma forma de paralisia cerebral." },
+                    { text: "Opistótono e irritabilidade ao manuseio.", isCorrect: false, rationale: "Incorreto. Opistótono (hiperextensão do pescoço e tronco) é um sinal clássico de irritação do sistema nervoso central (ex: meningite, hemorragia) e é um achado patológico grave." }
+                ]
+            },
+            {
+                question: "Um menino de 3 anos é trazido para avaliação do DNPM. Ele sobe escadas alternando os pés, pedala um triciclo, forma frases completas e sabe seu nome completo. No entanto, ele não consegue pular em um pé só. Qual é a conclusão correta sobre seu desenvolvimento?",
+                options: [
+                    { text: "Ele apresenta um atraso motor grosseiro, pois pular em um pé só é esperado aos 3 anos.", isCorrect: false, rationale: "Incorreto. Pular em um pé só é um marco motor mais complexo, esperado para a faixa etária de 4 a 5 anos, não aos 3 anos." },
+                    { text: "O desenvolvimento motor fino está atrasado, pois não foi mencionado se ele desenha figuras.", isCorrect: false, rationale: "Incorreto. A questão não fornece dados para avaliar o desenvolvimento motor fino. Não se pode concluir sobre o que não foi avaliado." },
+                    { text: "O desenvolvimento é totalmente compatível com a idade de 3 anos.", isCorrect: true, rationale: "Correto. Todas as habilidades descritas (subir escadas alternando os pés, pedalar triciclo, frases completas, saber o nome) são marcos característicos e esperados para uma criança de 3 anos. A ausência de pular em um pé é normal para a idade." },
+                    { text: "Há uma dissociação entre o desenvolvimento da linguagem (avançado) e o motor (normal).", isCorrect: false, rationale: "Incorreto. Não há dissociação. Tanto a linguagem (frases completas) quanto o desenvolvimento motor (pedalar, subir escadas) estão perfeitamente alinhados com os marcos esperados para a idade de 3 anos." }
+                ]
+            },
+            // Set 2: Detailed Questions
+            {
+                question: "Durante uma consulta de puericultura, um residente de pediatria mede o comprimento de uma criança de 2 anos e 2 meses (26 meses) utilizando o antropômetro horizontal (infantômetro). Ele plota esse valor na curva de 'Altura para Idade' da OMS. Qual a consequência mais provável desse procedimento?",
+                options: [
+                    { text: "A medida será registrada como falsamente baixa, podendo levar a uma investigação desnecessária para baixa estatura.", isCorrect: false, rationale: "Incorreto. A medida será falsamente *elevada*. O comprimento (deitado) é sempre um pouco maior que a altura (em pé)." },
+                    { text: "A medida estará correta, pois a diferença entre comprimento e altura só é significativa a partir dos 3 anos de idade.", isCorrect: false, rationale: "Incorreto. A diferença é significativa e a mudança de técnica aos 2 anos é um padrão técnico mandatório para a correta interpretação das curvas da OMS." },
+                    { text: "O valor plotado será falsamente elevado, podendo mascarar uma desaceleração real do crescimento ou uma baixa estatura incipiente.", isCorrect: true, rationale: "Correto. Como o comprimento é maior que a altura, usar essa medida na curva de altura gera um ponto falsamente mais alto no gráfico. Isso pode dar a falsa impressão de que a criança está crescendo bem, quando na verdade pode estar iniciando uma desaceleração." },
+                    { text: "O procedimento está correto, pois a recomendação para usar o antropômetro vertical (estadiômetro) a partir dos 2 anos é apenas preferencial, não mandatória.", isCorrect: false, rationale: "Incorreto. Para a correta utilização das curvas de crescimento da OMS, a mudança da técnica de medição aos 24 meses é mandatória, não apenas uma preferência." }
+                ]
+            },
+            {
+                question: "A utilização das curvas de crescimento da Organização Mundial da Saúde (OMS), padrão MGRS de 2006/2007, é recomendada internacionalmente. Qual das seguintes afirmações melhor descreve a população de referência usada para construir essas curvas e sua implicação clínica?",
+                options: [
+                    { text: "A população foi composta por crianças de diversas origens socioeconômicas e com diferentes tipos de alimentação para refletir a realidade global.", isCorrect: false, rationale: "Incorreto. As curvas da OMS não são descritivas da realidade global, mas sim prescritivas de como uma criança *deveria* crescer em condições ideais." },
+                    { text: "As curvas foram criadas a partir de uma população de crianças saudáveis, em condições socioeconômicas favoráveis e que receberam aleitamento materno como norma. Isso estabelece o crescimento como uma 'meta' a ser atingida.", isCorrect: true, rationale: "Correto. O MGRS (Multicentre Growth Reference Study) selecionou uma população que vivia em condições ótimas para o crescimento. Por isso, as curvas da OMS são consideradas um padrão (uma meta), e não apenas uma referência." },
+                    { text: "As curvas da OMS são do tipo 'híbrida', utilizando exclusivamente dados longitudinais para o cálculo da velocidade de crescimento.", isCorrect: false, rationale: "Incorreto. O estudo MGRS tem um desenho complexo que combina componentes longitudinais (do nascimento aos 24 meses) e transversais (de 18 a 71 meses)." },
+                    { text: "A população de referência incluiu crianças com síndromes genéticas comuns, como Down e Turner, para criar padrões específicos para essas condições.", isCorrect: false, rationale: "Incorreto. As curvas padrão da OMS são para crianças saudáveis. Existem, sim, curvas específicas para diversas síndromes, mas elas são separadas e não fazem parte do padrão MGRS." }
+                ]
+            },
+            {
+                question: "Um menino de 6 anos, previamente no percentil 50 de altura, é avaliado. Nos últimos 12 meses, ele cresceu 4 cm. Sua altura atual o coloca no percentil 15. Qual a interpretação mais acurada deste cenário?",
+                options: [
+                    { text: "A criança apresenta baixa estatura, pois seu escore-Z já é inferior a -2.", isCorrect: false, rationale: "Incorreto. O percentil 15 corresponde a um escore-Z de aproximadamente -1,04. Ainda está dentro da faixa considerada normal (entre -2 e +2 DP)." },
+                    { text: "A velocidade de crescimento (VC) de 4 cm/ano é um sinal de alerta crítico, pois o esperado para a idade seria entre 5-7 cm/ano, indicando a necessidade de investigação patológica, mesmo que a altura ainda esteja na faixa da normalidade.", isCorrect: true, rationale: "Correto. A VC é o indicador mais sensível para problemas de crescimento atuais. Uma VC de 4 cm/ano está abaixo do limite inferior para a idade (5 cm/ano) e é o principal sinal de alerta no caso, indicando uma desaceleração patológica que precisa ser investigada." },
+                    { text: "Como a altura ainda está acima do percentil 3, a conduta deve ser expectante, com reavaliação em 6 meses, pois pode se tratar de uma variação fisiológica.", isCorrect: false, rationale: "Incorreto. A conduta expectante não é apropriada diante de uma velocidade de crescimento comprovadamente baixa. A investigação deve ser iniciada imediatamente." },
+                    { text: "O mais provável é um atraso constitucional do crescimento, e um raio-X de idade óssea confirmaria o diagnóstico, sendo a primeira medida a ser tomada.", isCorrect: false, rationale: "Incorreto. Embora o atraso constitucional seja uma hipótese, a VC de 4 cm/ano é muito baixa e exige a exclusão de outras causas patológicas (doenças crônicas, endocrinopatias) antes de se assumir um diagnóstico de variação da normalidade." }
+                ]
+            },
+            {
+                question: "Uma criança apresenta um escore-Z de peso para idade de +2,5. De acordo com as classificações da OMS citadas no documento, como este achado é categorizado e qual a principal consideração etiológica?",
+                options: [
+                    { text: "Risco de sobrepeso; a causa é provavelmente uma endocrinopatia que deve ser investigada com dosagens hormonais.", isCorrect: false, rationale: "Incorreto. A categoria está errada (risco de sobrepeso é >+1 a +2) e a consideração etiológica também. Causas endócrinas de obesidade são raras." },
+                    { text: "Obesidade; a causa é majoritariamente exógena, relacionada a hábitos alimentares e sedentarismo.", isCorrect: true, rationale: "Correto. Um escore-Z > +2 define obesidade. O documento ressalta que 95% dos casos têm origem exógena (desequilíbrio entre consumo calórico e gasto energético), não sendo primariamente causados por doenças." },
+                    { text: "Obesidade grave; a causa é multifatorial, com forte componente genético, sendo necessário um painel sindrômico.", isCorrect: false, rationale: "Incorreto. A categoria de obesidade grave é definida por um escore-Z > +3. A investigação genética só é indicada em casos muito específicos." },
+                    { text: "Sobrepeso; a causa é provavelmente medicamentosa, devendo-se revisar o histórico de uso de corticoides.", isCorrect: false, rationale: "Incorreto. A categoria está errada (sobrepeso é >+1 a +2). Embora medicamentos possam causar ganho de peso, a causa mais comum de longe é a exógena." }
+                ]
+            },
+            {
+                question: "Uma menina de 8 anos é trazida por 'ser a menor da turma'. Ela está no percentil 2 de altura e seus pais têm baixa estatura (mãe P10, pai P5). Sua velocidade de crescimento é de 5,5 cm/ano. A idade óssea é compatível com a idade cronológica. Qual o diagnóstico mais provável?",
+                options: [
+                    { text: "Atraso constitucional do crescimento e da puberdade.", isCorrect: false, rationale: "Incorreto. O atraso constitucional classicamente cursa com idade óssea atrasada em relação à idade cronológica, o que não ocorre neste caso." },
+                    { text: "Deficiência de hormônio do crescimento (GH).", isCorrect: false, rationale: "Incorreto. A deficiência de GH cursa com uma velocidade de crescimento muito baixa (tipicamente < 4 cm/ano), e não com uma VC normal como a do caso (5,5 cm/ano)." },
+                    { text: "Baixa estatura familiar.", isCorrect: true, rationale: "Correto. Este é o cenário clássico da baixa estatura familiar: alvo genético baixo (pais baixos), velocidade de crescimento normal para a idade e idade óssea compatível com a idade cronológica. A criança segue seu próprio canal de crescimento, que é geneticamente determinado para ser baixo." },
+                    { text: "Síndrome de Turner.", isCorrect: false, rationale: "Incorreto. A Síndrome de Turner é um diagnóstico diferencial importante para qualquer menina com baixa estatura, mas geralmente cursa com desaceleração da velocidade de crescimento, o que não é o caso aqui. A história familiar forte também favorece a baixa estatura familiar." }
+                ]
+            },
+            {
+                question: "Um lactente de 15 meses apresenta um histórico de infecções de repetição, diarreia crônica e uma curva de peso que caiu do percentil 75 para abaixo do percentil 3 nos últimos 6 meses. O perímetro cefálico acompanha o percentil 50. Este quadro é mais sugestivo de:",
+                options: [
+                    { text: "Uma variante da normalidade do crescimento, conhecida como 'mergulho fisiológico'.", isCorrect: false, rationale: "Incorreto. Uma queda tão acentuada de canais de crescimento, associada a outros sinais de doença, nunca é fisiológica." },
+                    { text: "Um déficit ponderal secundário a uma patologia de base, provavelmente com componente de má absorção ou aumento de demanda metabólica.", isCorrect: true, rationale: "Correto. A queda acentuada do peso, com preservação relativa do perímetro cefálico ('head sparing'), associada a sinais de doença crônica (infecções, diarreia), é altamente sugestiva de uma desnutrição secundária a uma doença de base que precisa ser investigada." },
+                    { text: "Baixa estatura constitucional, que começa a se manifestar após o primeiro ano de vida.", isCorrect: false, rationale: "Incorreto. A baixa estatura constitucional afeta primariamente a altura, não causa uma queda tão drástica e rápida do peso associada a outros sintomas." },
+                    { text: "Erro na técnica de aferição, pois é incomum uma queda tão acentuada sem afetar o perímetro cefálico.", isCorrect: false, rationale: "Incorreto. Embora erros de técnica devam ser sempre considerados, a preservação do perímetro cefálico é justamente um achado esperado em desnutrição pós-natal. O cérebro é o último órgão a sofrer. A consistência da queda e os outros sintomas tornam um erro improvável como única causa." }
+                ]
+            },
+            {
+                question: "Um pediatra, ao avaliar uma criança de 18 meses, nota que ela anda com instabilidade, não sobe escadas nem engatinhando, e seu vocabulário se restringe a 'mamã' e balbucios. A mãe relata que, aos 12 meses, a criança parecia mais ativa e já tentava imitar sons. Este cenário ilustra qual conceito fundamental do DNPM?",
+                options: [
+                    { text: "A progressão craniocaudal do desenvolvimento.", isCorrect: false, rationale: "Incorreto. A progressão craniocaudal descreve a sequência normal de aquisição de habilidades (controle da cabeça antes do tronco, etc.). O caso descreve uma perda de habilidades, não sua aquisição." },
+                    { text: "A importância de considerar a idade corrigida em prematuros.", isCorrect: false, rationale: "Incorreto. Não há informação de que a criança seja prematura. Mesmo que fosse, a regressão de marcos nunca é explicada pela idade corrigida." },
+                    { text: "A regressão de habilidades como um sinal de alerta vermelho, que é sempre patológico.", isCorrect: true, rationale: "Correto. O ponto mais importante do caso é a perda de habilidades previamente adquiridas (regressão). Este é o sinal de alerta mais grave no DNPM, indicando uma condição patológica que necessita de investigação imediata." },
+                    { text: "Uma dissociação entre as áreas do desenvolvimento, com a cognição mais afetada que a motricidade.", isCorrect: false, rationale: "Incorreto. Embora haja atraso em múltiplas áreas, o conceito mais marcante e grave ilustrado aqui é o da regressão, que sobrepõe a simples observação de um atraso." }
+                ]
+            },
+            {
+                question: "A vigilância do DNPM prevê uma atenção especial em determinadas idades-chave para a aplicação de instrumentos de triagem. De acordo com o documento, quais são essas idades?",
+                options: [
+                    { text: "2, 4, 6 e 12 meses.", isCorrect: false, rationale: "Incorreto. Embora sejam meses de consultas importantes, não são as idades-chave citadas para vigilância especial com instrumentos." },
+                    { text: "6, 12, 24 e 36 meses.", isCorrect: false, rationale: "Incorreto. Combinação incorreta das idades citadas no documento." },
+                    { text: "9, 18, 24 e 30 meses.", isCorrect: true, rationale: "Correto. O documento cita explicitamente que a vigilância do DNPM deve ter 'atenção especial aos 9, 18, 24 e 30 meses', idades em que a aplicação de testes de triagem como o M-CHAT é recomendada." },
+                    { text: "12, 24, 36 e 48 meses.", isCorrect: false, rationale: "Incorreto. Combinação incorreta das idades citadas no documento." }
+                ]
+            },
+            {
+                question: "Um lactente de 6 meses é capaz de rolar, transferir um objeto de uma mão para a outra e balbuciar monossílabos como 'ba-ba-ba'. No entanto, ele ainda necessita de apoio para se manter sentado. A conduta do pediatra deve ser:",
+                options: [
+                    { text: "Tranquilizar os pais, pois todos os marcos apresentados são adequados para a idade, e sentar-se sem apoio firme é esperado mais próximo aos 9 meses.", isCorrect: true, rationale: "Correto. Rolar, transferir objetos e balbuciar monossílabos são marcos perfeitamente adequados para 6 meses. Sentar com apoio é o esperado, e a habilidade de sentar sem apoio se firma entre 6 e 9 meses, não sendo um atraso." },
+                    { text: "Encaminhar para fisioterapia, pois a ausência de controle de tronco para sentar-se sem apoio aos 6 meses caracteriza atraso motor grosseiro.", isCorrect: false, rationale: "Incorreto. Não há atraso. O encaminhamento para fisioterapia seria precipitado e desnecessário, gerando ansiedade nos pais." },
+                    { text: "Investigar deficiência auditiva, pois o balbucio monossilábico deveria evoluir para polissilábico nesta fase.", isCorrect: false, rationale: "Incorreto. O balbucio monossilábico é exatamente o esperado para 6 meses. O balbucio polissilábico (ex: 'mamama', 'dadada') surge mais tarde." },
+                    { text: "Solicitar uma avaliação neurológica devido à assimetria funcional sugerida pela necessidade de apoio.", isCorrect: false, rationale: "Incorreto. A necessidade de apoio para sentar nesta idade não sugere assimetria, mas sim uma etapa normal da maturação do controle de tronco." }
+                ]
+            },
+            {
+                question: "Durante a avaliação de uma criança de 2 anos, qual das seguintes combinações de habilidades seria considerada TÍPICA para a idade?",
+                options: [
+                    { text: "Sobe escadas alternando os pés, fala frases completas e reconhece seu nome e sexo.", isCorrect: false, rationale: "Incorreto. Esta combinação de habilidades é característica de uma criança de 3 anos." },
+                    { text: "Anda com apoio, fala 1-2 palavras e entende ordens simples.", isCorrect: false, rationale: "Incorreto. Esta combinação de habilidades é característica de uma criança de 12-15 meses." },
+                    { text: "Corre, chuta uma bola, forma frases curtas (2 palavras) e aponta para figuras em um livro.", isCorrect: true, rationale: "Correto. Esta é a combinação exata de marcos motores (corre, chuta), de linguagem (frases curtas) e cognitivos (aponta figuras) esperados para a idade de 2 anos." },
+                    { text: "Pula em um pé só, tem linguagem fluente e desenha uma figura humana rudimentar.", isCorrect: false, rationale: "Incorreto. Esta combinação de habilidades é característica de uma criança de 4-5 anos." }
+                ]
+            },
+            {
+                question: "Qual dos seguintes sinais de alerta possui maior gravidade e urgência para investigação em uma criança de 2 anos e meio?",
+                options: [
+                    { text: "Não conseguir pular com os dois pés.", isCorrect: false, rationale: "Incorreto. Pular com os dois pés é uma habilidade que se firma por volta dos 2-3 anos. Sua ausência aos 30 meses pode ser uma variação da normalidade e não é o sinal mais grave." },
+                    { text: "Apresentar quedas frequentes ao correr.", isCorrect: false, rationale: "Incorreto. A corrida aos 2 anos e meio ainda é imatura e quedas são comuns. É um sinal inespecífico se não vier acompanhado de outros sinais neurológicos." },
+                    { text: "Não falar palavras que sejam inteligíveis para estranhos.", isCorrect: true, rationale: "Correto. Aos 2 anos (24 meses), a criança já deve falar palavras inteligíveis e formar frases curtas. Aos 30 meses, a ausência de fala compreensível é um sinal de alerta explícito e significativo para atraso de linguagem ou outros transtornos do desenvolvimento." },
+                    { text: "Ter preferência por brincar sozinho em alguns momentos.", isCorrect: false, rationale: "Incorreto. O 'brincar em paralelo' (brincar ao lado de outras crianças, mas não com elas) é típico desta idade. A preferência por brincar sozinho só é um sinal de alerta se for persistente, exclusiva e acompanhada de déficits na interação e comunicação." }
+                ]
+            },
+            {
+                question: "Uma menina de 3 anos, nascida prematura de 32 semanas, é trazida à consulta. Sua mãe se queixa que ela é 'muito pequena e atrasada'. Usando a idade corrigida, seu peso e altura estão no percentil 5. Ela não forma frases, comunicando-se com palavras isoladas, e não pedala o triciclo. Ela sobe escadas colocando os dois pés em cada degrau. Qual a análise correta que integra crescimento e desenvolvimento?",
+                options: [
+                    { text: "O crescimento é adequado, pois ao usar a idade corrigida ela está em um canal de crescimento, mas há um atraso claro de linguagem e motor para a idade de 3 anos.", isCorrect: false, rationale: "Incorreto. Embora o crescimento esteja em um canal, o percentil 5 é limítrofe. A análise não pode dissociar completamente o crescimento do desenvolvimento, que estão ambos afetados." },
+                    { text: "Tanto o crescimento (P5) quanto o DNPM (atrasos em múltiplas áreas) estão aquém do esperado, sugerindo um impacto global de um fator de risco perinatal (prematuridade) ou uma condição subjacente que afeta ambos.", isCorrect: true, rationale: "Correto. Esta é a visão integrada. A criança apresenta um crescimento limítrofe e atrasos claros no DNPM para a idade (os marcos descritos são de uma criança de 2 anos). Isso sugere que um fator de risco importante (a prematuridade) ou outra condição está impactando globalmente seu crescimento e desenvolvimento, que devem ser abordados em conjunto." },
+                    { text: "A avaliação do DNPM está prejudicada pela baixa estatura, e a prioridade é a investigação endocrinológica do crescimento, adiando a intervenção no desenvolvimento.", isCorrect: false, rationale: "Incorreto. A intervenção no desenvolvimento nunca deve ser adiada. A estimulação precoce é fundamental e deve ser iniciada o quanto antes, independentemente da investigação do crescimento." },
+                    { text: "O atraso no DNPM é a causa da baixa estatura, pois a falta de atividade física limita o crescimento muscular e ósseo.", isCorrect: false, rationale: "Incorreto. É mais provável que uma causa de base (ex: sequelas da prematuridade) seja a responsável por afetar ambos os processos, e não que um seja a causa do outro." }
+                ]
+            },
+            // Set 3: "Decoreba" Questions
+            {
+                question: "Qual é a velocidade de crescimento (VC) média esperada para uma criança durante o seu segundo ano de vida (dos 12 aos 24 meses)?",
+                options: [
+                    { text: "25 cm/ano", isCorrect: false, rationale: "Incorreto. 25 cm/ano é o crescimento esperado durante o primeiro ano de vida (15cm no 1º semestre + 10cm no 2º)." },
+                    { text: "15 cm/ano", isCorrect: false, rationale: "Incorreto. 15 cm é o crescimento esperado apenas no primeiro semestre do primeiro ano de vida." },
+                    { text: "10 cm/ano", isCorrect: true, rationale: "Correto. A velocidade de crescimento esperada durante o segundo ano de vida é de 10 cm/ano." },
+                    { text: "5-7 cm/ano", isCorrect: false, rationale: "Incorreto. 5-7 cm/ano é a velocidade de crescimento esperada no período pré-escolar e escolar, dos 3 anos até a puberdade." }
+                ]
+            },
+            {
+                question: "De acordo com a classificação por Escore-Z da OMS, um valor < -3 para o índice de Peso/Altura ou IMC/Idade classifica a criança em qual categoria?",
+                options: [
+                    { text: "Baixa estatura", isCorrect: false, rationale: "Incorreto. Baixa estatura é definida por um escore-Z de Altura/Idade < -2." },
+                    { text: "Magreza acentuada", isCorrect: true, rationale: "Correto. A categoria para um escore-Z de IMC/Idade < -3 é Magreza Acentuada. A categoria Magreza é para valores entre < -2 e -3." },
+                    { text: "Risco de sobrepeso", isCorrect: false, rationale: "Incorreto. Risco de sobrepeso é definido por um escore-Z > +1 até +2." },
+                    { text: "Déficit ponderal", isCorrect: false, rationale: "Incorreto. Déficit ponderal é um termo mais genérico. A classificação específica para < -3 é Magreza Acentuada." }
+                ]
+            },
+            {
+                question: "Segundo os marcos do desenvolvimento, a habilidade de realizar a 'pinça fina' (preensão de pequenos objetos com o polegar e o indicador) costuma surgir em qual faixa etária?",
+                options: [
+                    { text: "3-4 meses", isCorrect: false, rationale: "Incorreto. Nesta fase, a preensão ainda é reflexa (palmar)." },
+                    { text: "5-6 meses", isCorrect: false, rationale: "Incorreto. Nesta fase, a criança desenvolve a preensão voluntária (ulnar/palmar), mas ainda não a pinça fina." },
+                    { text: "8-9 meses", isCorrect: true, rationale: "Correto. A pinça fina (ou pinça radial) é um marco motor fino característico que surge por volta dos 8-9 meses." },
+                    { text: "12 meses", isCorrect: false, rationale: "Incorreto. Aos 12 meses, a pinça fina já deve estar bem estabelecida." }
+                ]
+            },
+            {
+                question: "O documento aponta como 'sinal de alerta' a ausência de marcha independente até qual idade limite?",
+                options: [
+                    { text: "12 meses", isCorrect: false, rationale: "Incorreto. Aos 12 meses, muitas crianças estão começando a andar com ou sem apoio. Não é um limite para atraso." },
+                    { text: "15 meses", isCorrect: false, rationale: "Incorreto. A faixa esperada para o início da marcha vai até os 15 meses. Após isso, a atenção deve ser redobrada, mas o sinal de alerta formal é mais tardio." },
+                    { text: "18 meses", isCorrect: true, rationale: "Correto. O documento lista explicitamente 'Não anda aos 18 meses' como um sinal de alerta que exige investigação." },
+                    { text: "24 meses", isCorrect: false, rationale: "Incorreto. Esperar até os 24 meses para investigar a ausência de marcha seria um atraso inaceitável no diagnóstico." }
+                ]
+            },
+            {
+                question: "A recomendação técnica para a aferição antropométrica estabelece que a medida do perímetro cefálico deve ser realizada rotineiramente até qual idade?",
+                options: [
+                    { text: "1 ano", isCorrect: false, rationale: "Incorreto. A medida continua sendo importante no segundo ano de vida." },
+                    { text: "2 anos", isCorrect: true, rationale: "Correto. O documento especifica a técnica para crianças '< 2 anos'. Após essa idade, o crescimento craniano desacelera muito, e a medida deixa de ser rotineira na puericultura." },
+                    { text: "3 anos", isCorrect: false, rationale: "Incorreto. A rotina de medição geralmente cessa aos 2 anos, a menos que haja uma condição específica (ex: macro ou microcefalia) em acompanhamento." },
+                    { text: "Durante toda a puericultura", isCorrect: false, rationale: "Incorreto. A medida não é realizada rotineiramente em crianças mais velhas e adolescentes." }
+                ]
+            },
+            {
+                question: "Durante o estirão da puberdade, qual é a velocidade de crescimento média esperada para as meninas?",
+                options: [
+                    { text: "5-7 cm/ano", isCorrect: false, rationale: "Incorreto. Esta é a VC do período pré-púbere." },
+                    { text: "9 cm/ano", isCorrect: true, rationale: "Correto. O documento especifica que a VC média durante o estirão puberal é de 9 cm/ano para meninas." },
+                    { text: "10 cm/ano", isCorrect: false, rationale: "Incorreto. 10 cm/ano é a VC média esperada para meninos durante o estirão puberal." },
+                    { text: "15 cm/ano", isCorrect: false, rationale: "Incorreto. 15 cm/ano é a VC do primeiro semestre de vida, a mais rápida de todas as fases." }
+                ]
+            },
+            {
+                question: "O documento cita a recomendação de tempo máximo de tela para crianças. Qual é esse valor?",
+                options: [
+                    { text: "30 minutos/dia", isCorrect: false, rationale: "Incorreto. O valor citado no documento é maior." },
+                    { text: "Aproximadamente 1 hora/dia", isCorrect: true, rationale: "Correto. Na seção de abordagem da obesidade, o texto recomenda a 'Redução de tempo de tela (~1h/dia)'." },
+                    { text: "2 horas/dia", isCorrect: false, rationale: "Incorreto. Embora algumas diretrizes mais antigas mencionassem 2 horas, o documento em questão cita um valor menor." },
+                    { text: "Não há recomendação específica citada", isCorrect: false, rationale: "Incorreto. O documento cita sim uma recomendação específica na seção sobre abordagem da obesidade." }
+                ]
+            }
+        ];
+
+
+        const questionArea = document.getElementById('question-area');
+        const questionNumberEl = document.getElementById('question-number');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const rationaleArea = document.getElementById('rationale-area');
+        const rationalesContainer = document.getElementById('rationales-container');
+        const nextBtn = document.getElementById('next-btn');
+        const resultsArea = document.getElementById('results-area');
+        const finalScoreEl = document.getElementById('final-score');
+        const finalMessageEl = document.getElementById('final-message');
+        const restartBtn = document.getElementById('restart-btn');
+        const scoreEl = document.getElementById('score');
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function startQuiz() {
+            quizData.sort(() => Math.random() - 0.5);
+            currentQuestionIndex = 0;
+            score = 0;
+            resultsArea.classList.add('hidden');
+            questionArea.classList.remove('hidden');
+            document.getElementById('quiz-header').classList.remove('hidden');
+            document.getElementById('controls').classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            rationaleArea.classList.add('hidden');
+            updateScoreDisplay();
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            rationaleArea.classList.add('hidden');
+            rationalesContainer.innerHTML = '';
+            nextBtn.classList.add('hidden');
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            questionNumberEl.textContent = `Questão ${currentQuestionIndex + 1} de ${quizData.length}`;
+            questionTextEl.textContent = currentQuestion.question;
+            optionsContainer.innerHTML = '';
+
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerHTML = `<div class="text-left p-4">${option.text}</div>`;
+                button.classList.add('option-btn', 'w-full', 'rounded-lg', 'border-2', 'border-slate-300', 'hover:bg-slate-100', 'hover:border-blue-500', 'focus:outline-none', 'focus:ring-2', 'focus:ring-blue-400');
+                button.dataset.index = index;
+                button.onclick = () => selectAnswer(button);
+                optionsContainer.appendChild(button);
+            });
+        }
+        
+        function selectAnswer(selectedButton) {
+            const selectedIndex = parseInt(selectedButton.dataset.index);
+            const currentQuestion = quizData[currentQuestionIndex];
+            const correctOptionIndex = currentQuestion.options.findIndex(opt => opt.isCorrect);
+
+            if (selectedIndex === correctOptionIndex) {
+                score++;
+                updateScoreDisplay();
+            }
+
+            // Apply visual feedback to all buttons
+            Array.from(optionsContainer.children).forEach((btn, index) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-slate-100', 'hover:border-blue-500');
+
+                if (index === correctOptionIndex) {
+                    // Correct answer
+                    btn.classList.add('bg-green-100', 'border-green-500', 'text-green-800', 'font-semibold');
+                } else if (index === selectedIndex) {
+                    // Incorrect answer selected by user
+                    btn.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                } else {
+                    // Other incorrect answers
+                    btn.classList.add('opacity-60');
+                }
+            });
+            
+            // Show rationale for all options
+            rationalesContainer.innerHTML = '';
+            currentQuestion.options.forEach((option) => {
+                const rationaleCard = document.createElement('div');
+                rationaleCard.classList.add('rationale-card', 'p-4', 'rounded-lg', 'border-l-4');
+                
+                let icon = '';
+                if (option.isCorrect) {
+                    rationaleCard.classList.add('bg-green-50', 'border-green-500', 'text-green-800');
+                    icon = `<span class="font-bold">Correto:</span> `;
+                } else {
+                    rationaleCard.classList.add('bg-red-50', 'border-red-500', 'text-red-800');
+                    icon = `<span class="font-bold">Incorreto:</span> `;
+                }
+
+                rationaleCard.innerHTML = `<p>${icon}${option.rationale}</p>`;
+                rationalesContainer.appendChild(rationaleCard);
+            });
+
+            rationaleArea.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+        }
+
+        function updateScoreDisplay() {
+            scoreEl.textContent = `Pontos: ${score}`;
+        }
+
+        function handleNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                displayQuestion();
+            } else {
+                showFinalResults();
+            }
+        }
+
+        function showFinalResults() {
+            questionArea.classList.add('hidden');
+            rationaleArea.classList.add('hidden');
+            document.getElementById('quiz-header').classList.add('hidden');
+            document.getElementById('controls').classList.add('hidden');
+            resultsArea.classList.remove('hidden');
+            
+            const percentage = Math.round((score / quizData.length) * 100);
+            finalScoreEl.textContent = `${percentage}%`;
+
+            let message = '';
+            let scoreColorClass = '';
+            if (percentage === 100) {
+                message = "Excelente! Você dominou todos os conceitos. Desempenho de residente exemplar!";
+                scoreColorClass = 'text-green-500';
+            } else if (percentage >= 75) {
+                message = "Muito bem! Um ótimo desempenho que mostra um sólido conhecimento sobre o tema.";
+                scoreColorClass = 'text-blue-600';
+            } else if (percentage >= 50) {
+                message = "Bom trabalho! Você está no caminho certo. Revise as justificativas para fortalecer os pontos fracos.";
+                scoreColorClass = 'text-yellow-500';
+            } else {
+                message = "Continue estudando. Use este quiz como um guia para focar nos tópicos que precisam de mais atenção.";
+                scoreColorClass = 'text-red-500';
+            }
+            finalMessageEl.textContent = message;
+            finalScoreEl.className = `text-5xl font-bold my-6 ${scoreColorClass}`;
+        }
+
+        nextBtn.addEventListener('click', handleNextQuestion);
+        restartBtn.addEventListener('click', startQuiz);
+
+        // Initial call to start the quiz
+        startQuiz();
+
+    </script>
+</body>
+</html>
